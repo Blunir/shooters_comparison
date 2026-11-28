@@ -469,6 +469,8 @@ svg [stroke="#4a5260"]{stroke:var(--dim)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   :root,[data-theme=dark]{--g:rgba(26,29,38,.96)}[data-theme=light]{--g:rgba(255,255,255,.96)}}
 
+.tip-on{position:relative;z-index:29!important}
+.tip{z-index:46!important}
 /* mobile: hide tab bar on scroll down */
 @media (max-width:640px){
   .tabs{transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s!important;will-change:transform}
@@ -774,8 +776,9 @@ function renderChips(){
   chips($('kindChips'),[{k:'ipsc',l:__t('תחרויות IPSC')},{k:'steel',l:__t('ברזלים')},{k:'training',l:__t('אימונים')}],function(it){return showKinds[it.k]},function(it){showKinds[it.k]=!showKinds[it.k];if(!showKinds.ipsc&&!showKinds.steel&&!showKinds.training)showKinds.ipsc=true;renderChips();drawLine();drawProgAll()});
 }
 function W(box){return Math.max(300,box.clientWidth)}
-function tipShow(tip,box,html,x,y){tip.innerHTML=html;tip.style.opacity=1;var bw=box.clientWidth,tw=tip.offsetWidth,th=tip.offsetHeight;var lx=x+14;if(lx+tw>bw)lx=x-tw-14;if(lx<0)lx=4;var ty=y-th-10;if(ty<0)ty=y+14;tip.style.left=lx+'px';tip.style.top=ty+'px'}
-function tipHide(tip){tip.style.opacity=0}
+function __tipLift(tip,on){document.querySelectorAll('.tip-on').forEach(function(e){if(!on||!e.contains(tip))e.classList.remove('tip-on')});if(on){var e=tip.parentElement;while(e&&e!==document.body){if(e.classList.contains('card')||e.classList.contains('m'))e.classList.add('tip-on');e=e.parentElement}}}
+function tipShow(tip,box,html,x,y){tip.innerHTML=html;tip.style.opacity=1;__tipLift(tip,true);var bw=box.clientWidth,tw=tip.offsetWidth,th=tip.offsetHeight;var lx=x+14;if(lx+tw>bw)lx=x-tw-14;if(lx<0)lx=4;var ty=y-th-10;if(ty<0)ty=y+14;tip.style.left=lx+'px';tip.style.top=ty+'px'}
+function tipHide(tip){tip.style.opacity=0;__tipLift(tip,false)}
 function mtip(m,extra){var s=m.me;return '<b>'+esc(m.t)+'</b><div style="color:var(--dim);margin-bottom:4px">'+dd(m.d).short+' · '+KIND[m.k]+'</div>'+(extra||'')+
  __t('<div class="r"><span>אחוז במחלקה</span><span>')+s.pct.toFixed(2)+__t('%</span></div><div class="r"><span>מקום במחלקה</span><span>')+medal(s.dr)+' '+s.dr+'/'+s.dn+__t('</span></div><div class="r"><span>אחוז בקטגוריה</span><span>')+(s.cpct!=null?s.cpct.toFixed(2)+'%':'—')+__t('</span></div><div class="r"><span>מקום בקטגוריה</span><span>')+medal(s.cr)+' '+s.cr+'/'+s.cn+__t('</span></div><div class="r"><span>אחוז כללי</span><span>')+(s.opct!=null?s.opct.toFixed(2)+'%':'—')+__t('</span></div><div class="r"><span>מקום כללי</span><span>')+medal(s.or)+' '+s.or+'/'+s.on+'</span></div>'+(m.imp!=null?__t('<div class="r"><span>מול ממוצע קודם</span><span class="')+(m.imp>0?'c-mint':'c-rose')+'">'+impTxt(m.imp)+'</span></div>':'')+__t('<div class="r"><span>דיוק / מהירות</span><span>')+s.acc+' / '+s.spd+'</span></div>'}
 
