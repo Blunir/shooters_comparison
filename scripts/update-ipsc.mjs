@@ -103,9 +103,17 @@ async function fetchMatch(id) {
 
 // ---------- main ----------
 async function main() {
-  const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const I = readIdx(indexHtml);
-  if (!I) throw new Error('var IDX= not found in index.html');
+  // read IDX from every dashboard that exists and keep the newest one
+  let I = null;
+  for (const f of HTML_FILES) {
+    const fp = path.join(ROOT, f);
+    if (!fs.existsSync(fp)) continue;
+    const R = readIdx(fs.readFileSync(fp, 'utf8'));
+    if (!R) continue;
+    const score = (x) => (x.fetched || '') + String(Object.keys(x.s || {}).length).padStart(8, '0');
+    if (!I || score(R.idx) > score(I.idx)) I = R;
+  }
+  if (!I) throw new Error('var IDX= not found in ' + HTML_FILES.join(' / '));
   const IDX = I.idx;
   const partFiles = IDX.parts.map((p) => p.file);
   const parts = partFiles.map((f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')));
@@ -180,7 +188,19 @@ async function main() {
     report.push(`➕ ${t.d} ${raw.title} – ${raw.shooters.length} shooters`);
   }
 
-  if (!dirty.size) { log('No changes.'); summary(['אין תחרויות חדשות.']); return; }
+  if (!dirty.size) {
+    // keep the IDX line identical in all dashboards (e.g. after a manual upload of an older file)
+    if (!DRY) for (const f of HTML_FILES) {
+      const fp = path.join(ROOT, f);
+      if (!fs.existsSync(fp)) continue;
+      const html = fs.readFileSync(fp, 'utf8');
+      const R = readIdx(html);
+      if (!R || JSON.stringify(R.idx) === JSON.stringify(IDX)) continue;
+      fs.writeFileSync(fp, html.slice(0, R.start) + 'var IDX=' + JSON.stringify(IDX) + (R.semi ? ';' : '') + html.slice(R.end));
+      log(`synced IDX in ${f}`);
+    }
+    log('No changes.'); summary(['אין תחרויות חדשות.']); return;
+  }
 
   const now = new Date().toISOString();
   parts.forEach((p, k) => {
